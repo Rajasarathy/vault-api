@@ -2,18 +2,20 @@ from flask import Flask, request, jsonify
 from azure.data.tables import TableServiceClient
 from datetime import datetime
 import uuid
-import os
 
 app = Flask(__name__)
 
-# Load Azure Table Storage connection
-connection_string = os.getenv("AZURE_STORAGE_CONNECTION_STRING")
-if not connection_string:
-    raise ValueError("AZURE_STORAGE_CONNECTION_STRING environment variable is not set.")
+# Directly embed the connection string (⚠️ sensitive, for testing only)
+connection_string = (
+    "DefaultEndpointsProtocol=https;"
+    "AccountName=assuredatastore;"
+    "AccountKey=BX+KQ19AVXtifW7n/lnhsxbzET2cpEgL4cZHlk7r7xGO3oXtciQPsvxsBSmF6kYfooNJfx3FMKa4+AStdIms2w==;"
+    "EndpointSuffix=core.windows.net"
+)
 
-# Connect to table
+# Connect to Azure Table Storage
 table_service = TableServiceClient.from_connection_string(connection_string)
-table_client = table_service.get_table_client(table_name="tokenvault")  # ensure this table exists in your account
+table_client = table_service.get_table_client(table_name="tokenvault")  # ensure table exists
 
 @app.route('/tokenize', methods=['POST'])
 def tokenize():
@@ -32,7 +34,7 @@ def tokenize():
             try:
                 entity = table_client.get_entity(partition_key="CC", row_key=cc)
                 existing_tokens[cc] = entity["token"]
-            except:
+            except Exception:
                 pass  # Not found
 
         # Step 2: Create new tokens for missing entries
